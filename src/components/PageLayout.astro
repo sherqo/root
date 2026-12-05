@@ -46,6 +46,16 @@ const person = {
 };
 
 const schemas = [person, ...(structuredData ? (Array.isArray(structuredData) ? structuredData : [structuredData]) : [])];
+
+const speculationRules = {
+  prerender: [
+    {
+      source: 'document',
+      where: { and: [{ href_matches: '/*' }, { not: { href_matches: '/_astro/*' } }] },
+      eagerness: 'eager',
+    },
+  ],
+};
 ---
 
 <!doctype html>
@@ -73,19 +83,7 @@ const schemas = [person, ...(structuredData ? (Array.isArray(structuredData) ? s
     <meta name="twitter:image" content={ogImage} />
     <script type="application/ld+json" set:html={JSON.stringify(schemas)} />
     <ClientRouter />
-    <script type="speculationrules">
-      {
-        "prerender": [
-          {
-            "source": "document",
-            "where": {
-              "and": [{ "href_matches": "/*" }, { "not": { "href_matches": "/_astro/*" } }]
-            },
-            "eagerness": "eager"
-          }
-        ]
-      }
-    </script>
+    <script type="speculationrules" set:html={JSON.stringify(speculationRules)} />
   </head>
 
   <body
