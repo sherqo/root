@@ -1,0 +1,114 @@
+---
+import PageLayout from '@/components/PageLayout.astro';
+import PageHeader from '@/components/PageHeader.astro';
+
+type Button = { file: string; title: string };
+
+const scenes: Button[] = [
+  { file: '20_title_screen', title: 'title screen' },
+  { file: '17_hometown', title: 'hometown' },
+  { file: '18_navi_otherworld', title: 'navi in the otherworld' },
+  { file: '19_wired_corridor', title: 'wired corridor' },
+  { file: '01_fog_town', title: 'fog town' },
+  { file: '02_otherworld', title: 'otherworld' },
+  { file: '03_powerlines_dusk', title: 'power lines at dusk' },
+  { file: '04_navi_crt', title: 'navi' },
+  { file: '05_wired_glitch', title: 'wired glitch' },
+  { file: '06_breakcore', title: 'breakcore' },
+  { file: '07_ssh_terminal', title: 'ssh' },
+  { file: '08_raft', title: 'raft' },
+  { file: '09_western', title: 'lone rider' },
+  { file: '10_red_square', title: 'red square' },
+  { file: '11_rice', title: 'rice' },
+  { file: '12_ambient_scope', title: 'ambient scope' },
+  { file: '13_static', title: 'static' },
+  { file: '14_neon_rain', title: 'neon rain' },
+  { file: '15_corridor', title: 'corridor' },
+];
+
+const handmade: Button[] = [
+  { file: '21_h_wires', title: 'wires' },
+  { file: '22_h_fog', title: 'fog' },
+  { file: '23_h_crt', title: 'crt' },
+  { file: '24_h_rider', title: 'rider' },
+  { file: '25_h_badge', title: 'badge' },
+];
+
+const variants: Button[] = [
+  'v_lake_night_pixel_flicker',
+  'v_lake_fog_serif',
+  'v_sign_rust_pixel',
+  'v_sign_fog_pixel_static',
+  'v_fence_night_big',
+  'v_fence_fog_serif_static',
+  'v_ash_ash_serif',
+  'v_ash_night_serif',
+  'v_map_sepia_serif',
+  'v_map_fog_pixel',
+  'v_lamp_phos_pixel_flicker',
+  'v_lamp_night_thin',
+  'v_corridor_phos_verdana',
+  'v_corridor_rust_serif_tear',
+  'v_radio_fog_pixel_static',
+  'v_radio_phos_verdana',
+  'v_tv_phos_pixel_tear',
+  'v_tv_night_pixel',
+  'v_rainwin_night_pixel',
+  'v_rainwin_dusk_verdana',
+  'v_void_site_verdana',
+  'v_void_rust_pixel_flicker',
+  'v_street_rust_serif_tear',
+  'v_lines_night_serif_scan',
+].map(file => ({ file, title: file.slice(2).split('_').slice(0, 2).join(' ') }));
+
+const groups = [
+  { id: 'scenes', name: 'Scenes', note: 'Fog, rust, power lines, old CRTs.', items: scenes },
+  { id: 'handmade', name: 'Hand-placed', note: 'Flat colours, few frames, the old way.', items: handmade },
+  { id: 'variants', name: 'Variants', note: 'Same scenes, different weather.', items: variants },
+];
+
+const snippet = `<a href="https://sherqo.me" target="_blank" rel="noopener">
+  <img src="https://sherqo.me/button.gif" width="88" height="31" alt="sherqo.me">
+</a>`;
+---
+
+<PageLayout title="Buttons" description="88×31 buttons for sherqo.me. Grab one and link back.">
+  <PageHeader subtitle="88×31s for this site. All drawn for it, all yours to hotlink.">Buttons</PageHeader>
+
+  <section aria-labelledby="link-heading">
+    <h2 id="link-heading" class="text-muted">Link to me</h2>
+    <div class="mt-2 flex items-center gap-4">
+      <a href="/" class="shrink-0" aria-label="sherqo.me"><img src="/button.gif" width="88" height="31" alt="sherqo.me" class="pixel" /></a>
+      <p class="text-muted text-sm leading-5">Copy the snippet, or swap the image for any button below.</p>
+    </div>
+    <pre class="border-border mt-3 overflow-x-auto border p-3 text-xs leading-5"><code>{snippet}</code></pre>
+  </section>
+
+  {
+    groups.map(g => (
+      <section class="mt-8" aria-labelledby={`${g.id}-heading`}>
+        <h2 id={`${g.id}-heading`} class="text-muted">
+          {g.name} <span class="text-sm">· {g.note}</span>
+        </h2>
+        <ul class="mt-3 flex flex-wrap gap-2" role="list">
+          {g.items.map(b => (
+            <li>
+              <a href={`/88x31/${b.file}.gif`} title={b.title} class="block">
+                <img src={`/88x31/${b.file}.gif`} width="88" height="31" alt={b.title} loading="lazy" class="pixel" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+</PageLayout>
+
+<style>
+  .pixel {
+    image-rendering: pixelated;
+    width: 88px;
+    max-width: none;
+    height: 31px;
+  }
+</style>
