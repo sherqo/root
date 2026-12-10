@@ -1,6 +1,15 @@
 {
   "headers": [
     {
+      "source": "/pgp.asc",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/pgp-keys"
+        }
+      ]
+    },
+    {
       "source": "/_astro/(.*)",
       "headers": [
         {

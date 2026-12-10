@@ -61,6 +61,7 @@ const schemas = [person, ...(structuredData ? (Array.isArray(structuredData) ? s
 
     <title>{title}</title>
     <link rel="canonical" href={Astro.url} />
+    <link rel="alternate" type="application/rss+xml" title={identity} href="/feed.xml" />
 
     <!-- Open Graph -->
     <meta property="og:title" content={title} />

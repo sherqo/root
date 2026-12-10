@@ -1,4 +1,5 @@
 ---
+import DiscordBanner from '@/components/DiscordBanner.astro';
 import PageLayout from '@/components/PageLayout.astro';
 
 const siteUrl = Astro.url.origin;
@@ -15,6 +16,7 @@ const siteUrl = Astro.url.origin;
     description: 'Personal site and technical journal by Sharqawy Wael.',
     mainEntity: { '@id': `${siteUrl}/#person` },
   }}>
+  <DiscordBanner />
   <header>
     <h1 class="font-semibold">Yo, I'm Sharqawy <span class="sr-only">Wael</span> (aka Sherqo)<span class="sr-only"> - sharqawycs</span></h1>
     <p class="mt-0.75">
