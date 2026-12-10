@@ -13,14 +13,12 @@
     "noUnusedParameters": true,
     "noImplicitReturns": true,
     "noPropertyAccessFromIndexSignature": true,
-    "jsx": "react-jsx",
-    "jsxImportSource": "preact",
     "skipLibCheck": false,
     "paths": {
       "@/*": ["./src/*"]
     }
   },
-  "exclude": ["dist", ".astro/**", "node_modules/**"],
+  "exclude": ["dist", "node_modules/**"],
   "extends": "astro/tsconfigs/strict",
-  "include": [".astro/types.d.ts", "**/*", "./worker-configuration.d.ts"]
+  "include": [".astro/types.d.ts", "**/*"]
 }

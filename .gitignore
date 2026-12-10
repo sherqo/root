@@ -16,6 +16,7 @@ pnpm-debug.log*
 # environment variables
 .env
 .env.production
+!.env.example
 
 # macOS-specific files
 .DS_Store
@@ -24,9 +25,3 @@ pnpm-debug.log*
 .idea/
 
 /public/sitemap.xml
-
-# wrangler files
-.wrangler
-.dev.vars*
-!.dev.vars.example
-!.env.example

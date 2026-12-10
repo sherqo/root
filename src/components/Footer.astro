@@ -29,7 +29,7 @@ const mail = 'hi@sherqo.me';
 
     const update = () => {
       dropOrder.forEach(el => el && (el.style.display = ''));
-      for (let el of dropOrder) {
+      for (const el of dropOrder) {
         if (nav.scrollWidth > nav.clientWidth && el) el.style.display = 'none';
       }
     };
