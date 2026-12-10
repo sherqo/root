@@ -1,7 +1,6 @@
-import { includeIgnoreFile } from '@eslint/compat';
 import js from '@eslint/js';
 import eslintPluginAstro from 'eslint-plugin-astro';
-import { defineConfig, globalIgnores } from 'eslint/config';
+import { defineConfig, globalIgnores, includeIgnoreFile } from 'eslint/config';
 import globals from 'globals';
 import { fileURLToPath } from 'node:url';
 import tseslint from 'typescript-eslint';
