@@ -15,10 +15,7 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
       class="group mb-8 flex h-[60px] items-center gap-3 opacity-0 motion-safe:transition-opacity motion-safe:duration-300 [@media(hover:none)]:cursor-pointer">
       <span class="relative h-10 w-10 shrink-0">
         <span id="discord-avatar" class="bg-border relative block h-10 w-10 overflow-hidden rounded-full" aria-hidden="true">
-          <svg class="text-muted absolute inset-0 h-full w-full" viewBox="0 0 40 40" fill="currentColor" aria-hidden="true">
-            <circle cx="20" cy="15" r="7" />
-            <path d="M7 36c2.5-6 7-9 13-9s10.5 3 13 9z" />
-          </svg>
+          <img src="/avatar-placeholder.jpg" alt="" width="40" height="40" class="absolute inset-0 h-full w-full object-cover" />
         </span>
         <span
           id="discord-dot"
@@ -86,30 +83,6 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
 
   const DOT_COLORS: Record<string, string> = { online: '#23a55a', idle: '#f0b232', dnd: '#f23f43' };
   const POLL_MS = 30000;
-  const PRESENCE_KEY = 'discord-presence-v1';
-  const PRESENCE_TTL = 60 * 1000;
-  const WEATHER_KEY = 'cairo-weather-v1';
-  const WEATHER_TTL = 30 * 60 * 1000;
-
-  function readCache<T>(key: string, ttl: number): T | null {
-    try {
-      const raw = localStorage.getItem(key);
-      if (!raw) return null;
-      const parsed = JSON.parse(raw) as { at?: number; data?: T };
-      if (typeof parsed.at !== 'number' || Date.now() - parsed.at > ttl) return null;
-      return (parsed.data ?? null) as T | null;
-    } catch {
-      return null;
-    }
-  }
-
-  function writeCache(key: string, data: unknown): void {
-    try {
-      localStorage.setItem(key, JSON.stringify({ at: Date.now(), data }));
-    } catch {
-      // Storage full or unavailable: caching is best-effort.
-    }
-  }
 
   const VERBS: Record<number, string> = { 0: 'playing', 1: 'streaming', 2: 'listening to', 5: 'competing in' };
 
@@ -212,7 +185,6 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
       const condition = body.current.weather_code !== undefined ? (WX[body.current.weather_code] ?? '') : '';
       cairoWeather = `${Math.round(body.current.temperature_2m)}°${condition ? ` ${condition}` : ''}`;
       lastWeatherAt = Date.now();
-      writeCache(WEATHER_KEY, cairoWeather);
     } catch {
       // Weather is decoration: the time line stays up without it.
     }
@@ -259,10 +231,11 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
     const dot = document.getElementById('discord-dot');
     if (!name || !avatar || !nameElement || !textElement || !dot) return false;
 
-    if (user?.id && !avatar.querySelector('img')) {
+    if (user?.id && !avatar.querySelector('img[data-live]')) {
       // Lanyard's own avatar link is the fallback: it also covers default avatars.
       const fallback = `https://api.lanyard.rest/${user.id}.png`;
       const img = document.createElement('img');
+      img.setAttribute('data-live', '');
       img.src = user.avatar ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=64` : fallback;
       img.alt = '';
       img.width = 40;
@@ -274,6 +247,7 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
       img.addEventListener(
         'load',
         () => {
+          avatar.querySelector('img:not([data-live])')?.remove();
           img.style.opacity = '1';
         },
         { once: true }
@@ -325,7 +299,6 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
       if (!response.ok) throw new Error(`Lanyard responded with ${response.status}`);
       const body = (await response.json()) as { data?: Presence };
       if (!body.data || !show(body.data)) throw new Error('Lanyard returned no usable presence');
-      writeCache(PRESENCE_KEY, body.data);
       root.style.opacity = '1';
     } catch {
       // Lanyard is down, or this user is not on it yet: no banner.
@@ -343,16 +316,6 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
     root.dataset['init'] = '1';
     clearInterval(timer);
     clearInterval(tickTimer);
-
-    // Paint instantly from last visit's cache; the network refresh below
-    // replaces it with live data either way.
-    const cachedPresence = readCache<Presence>(PRESENCE_KEY, PRESENCE_TTL);
-    if (cachedPresence && show(cachedPresence)) root.style.opacity = '1';
-    const cachedWeather = readCache<string>(WEATHER_KEY, WEATHER_TTL);
-    if (cachedWeather) {
-      cairoWeather = cachedWeather;
-      paintCairo();
-    }
 
     // Touch devices have no hover: tapping the banner toggles the handle.
     if (window.matchMedia('(hover: none)').matches) {
