@@ -221,7 +221,7 @@ const discordId = import.meta.env.PUBLIC_DISCORD_ID;
         const username = document.getElementById('discord-username')?.textContent.replace(/^@/, '');
         if (!username || !copyLabel) return;
         void copyText(username).then(ok => {
-          copyLabel.textContent = ok ? '· copied ✓' : '· copy failed';
+          copyLabel.textContent = ok ? '· copied' : '· copy failed';
           clearTimeout(copyTimer);
           copyTimer = setTimeout(() => (copyLabel.textContent = ''), 1500);
         });
