@@ -50,15 +50,18 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
             loading
           </span>
         </p>
-        <p class="text-muted h-5 truncate text-sm leading-5">
-          <a
-            href="https://www.britannica.com/place/Cairo"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="cairo-link no-underline"
-            title="Cairo, Egypt on Britannica">
-            <span id="discord-cairo">Cairo · --:--</span>
-          </a>
+        <p class="text-muted cairo-row h-5 truncate text-sm leading-5">
+          <>
+            <a
+              href="https://en.wikipedia.org/wiki/Cairo"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="cairo-link no-underline"
+              title="Cairo on Wikipedia">
+              Cairo
+            </a>
+            <span id="discord-cairo"> · --:--</span>
+          </>
         </p>
       </div>
     </div>
@@ -74,8 +77,8 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
 </noscript>
 
 <style>
-  /* Egypt flag tricolor on hover: red / white / black, top to bottom. */
-  .cairo-link:hover #discord-cairo {
+  /* Egypt flag tricolor on the city name when hovering anywhere on the line. */
+  .cairo-row:hover .cairo-link {
     background: linear-gradient(to bottom, #ce1126 0 33%, #ffffff 33% 66%, #000000 66% 100%);
     -webkit-background-clip: text;
     background-clip: text;
@@ -215,9 +218,10 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
   function paintCairo(): void {
     const el = document.getElementById('discord-cairo');
     if (!el || !el.isConnected) return;
-    const text = ['Cairo', cairoWeather, cairoStamp()].filter(Boolean).join(' · ');
+    const rest = [cairoWeather, cairoStamp()].filter(Boolean).join(' · ');
+    const text = rest ? ` · ${rest}` : '';
     el.textContent = text;
-    el.title = text;
+    el.title = text.trim();
   }
 
   async function refreshWeather(): Promise<void> {
