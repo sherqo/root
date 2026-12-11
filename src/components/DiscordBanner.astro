@@ -4,6 +4,7 @@
 const discordId = import.meta.env.PUBLIC_DISCORD_ID;
 // Shown from the first paint so the layout never depends on the Lanyard fetch.
 const discordUsername = import.meta.env.PUBLIC_DISCORD_USERNAME;
+const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
 ---
 
 {
@@ -28,8 +29,8 @@ const discordUsername = import.meta.env.PUBLIC_DISCORD_USERNAME;
       </span>
       <div class="flex h-10 min-w-0 flex-col justify-center">
         <div class="flex h-5 items-baseline gap-x-2 whitespace-nowrap">
-          <p id="discord-name" class="min-w-0 truncate leading-5 font-medium motion-safe:transition-opacity motion-safe:duration-300">
-            Sherqo
+          <p id="discord-name" class="min-w-[7ch] truncate leading-5 font-medium motion-safe:transition-opacity motion-safe:duration-300">
+            {discordDisplayName || 'Sherqo'}
           </p>
           <button
             id="discord-copy"
