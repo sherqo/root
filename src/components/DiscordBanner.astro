@@ -9,7 +9,17 @@ const discordId = import.meta.env.PUBLIC_DISCORD_ID;
     <div id="discord-banner" data-discord-id={discordId} class="mb-8 flex items-center gap-3">
       <span id="discord-avatar" class="bg-border h-10 w-10 shrink-0 overflow-hidden rounded-full" aria-hidden="true" />
       <div class="min-w-0">
-        <p id="discord-name" class="truncate leading-5 font-medium" />
+        <div class="flex flex-wrap items-baseline gap-x-2">
+          <p id="discord-name" class="min-w-0 truncate leading-5 font-medium" />
+          <button
+            id="discord-copy"
+            type="button"
+            class="text-muted hover:text-primary focus-visible:outline-primary hidden cursor-pointer text-sm leading-5 underline underline-offset-3 focus-visible:outline-2 focus-visible:outline-offset-2"
+            aria-label="Copy Discord username">
+            <span id="discord-username" />
+            <span id="discord-copy-label" aria-live="polite" />
+          </button>
+        </div>
         <p class="text-muted truncate text-sm leading-5">
           <span id="discord-dot" class="text-muted" aria-hidden="true">
             ●
@@ -30,7 +40,14 @@ const discordId = import.meta.env.PUBLIC_DISCORD_ID;
 </noscript>
 
 <script>
-  type Activity = { type?: number; name?: string };
+  type Activity = {
+    type?: number;
+    name?: string;
+    state?: string;
+    details?: string;
+    timestamps?: { start?: number; end?: number };
+    emoji?: { name?: string; id?: string };
+  };
   type Presence = {
     discord_status?: string;
     listening_to_spotify?: boolean;
@@ -42,15 +59,38 @@ const discordId = import.meta.env.PUBLIC_DISCORD_ID;
   const DOT_COLORS: Record<string, string> = { online: '#23a55a', idle: '#f0b232', dnd: '#f23f43' };
   const POLL_MS = 30000;
 
+  const VERBS: Record<number, string> = { 0: 'playing', 1: 'streaming', 2: 'listening to', 5: 'competing in' };
+
   let timer: ReturnType<typeof setInterval> | undefined;
+  let copyTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function elapsed(start?: number): string {
+    if (!start) return '';
+    const mins = Math.max(0, Math.floor((Date.now() - start) / 60000));
+    if (mins < 1) return '<1m';
+    if (mins < 60) return `${mins}m`;
+    const hours = Math.floor(mins / 60);
+    const rest = mins % 60;
+    return rest ? `${hours}h ${rest}m` : `${hours}h`;
+  }
+
+  function customStatusText(presence: Presence): string {
+    const custom = presence.activities?.find(activity => activity.type === 4);
+    if (!custom) return '';
+    return [custom.emoji?.name, custom.state || custom.details].filter(Boolean).join(' ');
+  }
 
   function activityText(presence: Presence): string {
     if (presence.listening_to_spotify && presence.spotify) {
       const track = [presence.spotify.song, presence.spotify.artist].filter(Boolean).join(' - ');
       return track ? `listening to ${track}` : 'listening to Spotify';
     }
-    const game = presence.activities?.find(activity => activity.type === 0 && activity.name);
-    return game?.name ? `playing ${game.name}` : '';
+    const activity = presence.activities?.find(a => a.type !== 4 && a.name && a.type !== undefined && a.type in VERBS);
+    if (!activity?.name) return '';
+    const verb = VERBS[activity.type ?? 0] ?? 'playing';
+    const detail = [activity.details, activity.state].filter(Boolean).join(' · ');
+    const time = elapsed(activity.timestamps?.start);
+    return [`${verb} ${activity.name}`, detail, time].filter(Boolean).join(' · ');
   }
 
   function show(presence: Presence): boolean {
@@ -58,6 +98,8 @@ const discordId = import.meta.env.PUBLIC_DISCORD_ID;
     const name = user?.global_name || user?.username;
     const avatar = document.getElementById('discord-avatar');
     const nameElement = document.getElementById('discord-name');
+    const usernameElement = document.getElementById('discord-username');
+    const copyButton = document.getElementById('discord-copy');
     const textElement = document.getElementById('discord-text');
     const dot = document.getElementById('discord-dot');
     if (!name || !avatar || !nameElement || !textElement || !dot) return false;
@@ -84,11 +126,27 @@ const discordId = import.meta.env.PUBLIC_DISCORD_ID;
     }
 
     nameElement.textContent = name;
+    if (user?.username && usernameElement && copyButton) {
+      usernameElement.textContent = `@${user.username}`;
+      copyButton.setAttribute('aria-label', `Copy Discord username ${user.username}`);
+      copyButton.classList.remove('hidden');
+    }
     const status = presence.discord_status || 'offline';
-    const activity = activityText(presence);
-    textElement.textContent = activity ? `${status} · ${activity}` : status;
+    const parts = [status, customStatusText(presence), activityText(presence)].filter(Boolean);
+    textElement.textContent = parts.join(' · ');
+    textElement.title = textElement.textContent;
     dot.style.color = DOT_COLORS[status] ?? '#80848e';
     return true;
+  }
+
+  async function copyText(text: string): Promise<boolean> {
+    if (!navigator.clipboard) return false;
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   async function refresh(root: HTMLElement): Promise<void> {
@@ -109,6 +167,22 @@ const discordId = import.meta.env.PUBLIC_DISCORD_ID;
     if (!root || root.dataset['init'] === '1') return;
     root.dataset['init'] = '1';
     clearInterval(timer);
+
+    const copyButton = document.getElementById('discord-copy');
+    const copyLabel = document.getElementById('discord-copy-label');
+    if (copyButton && copyButton.dataset['copyInit'] !== '1') {
+      copyButton.dataset['copyInit'] = '1';
+      copyButton.addEventListener('click', () => {
+        const username = document.getElementById('discord-username')?.textContent.replace(/^@/, '');
+        if (!username || !copyLabel) return;
+        void copyText(username).then(ok => {
+          copyLabel.textContent = ok ? '· copied ✓' : '· copy failed';
+          clearTimeout(copyTimer);
+          copyTimer = setTimeout(() => (copyLabel.textContent = ''), 1500);
+        });
+      });
+    }
+
     void refresh(root);
     timer = setInterval(() => {
       if (!root.isConnected) {
