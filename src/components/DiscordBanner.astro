@@ -12,7 +12,7 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
     <div
       id="discord-banner"
       data-discord-id={discordId}
-      class="group mb-8 flex h-[60px] items-center gap-3 [@media(hover:none)]:cursor-pointer">
+      class="group mb-8 flex h-[60px] items-center gap-3 opacity-0 motion-safe:transition-opacity motion-safe:duration-300 [@media(hover:none)]:cursor-pointer">
       <span class="relative h-10 w-10 shrink-0">
         <span id="discord-avatar" class="bg-border relative block h-10 w-10 overflow-hidden rounded-full" aria-hidden="true">
           <svg class="text-muted absolute inset-0 h-full w-full" viewBox="0 0 40 40" fill="currentColor" aria-hidden="true">
@@ -326,6 +326,7 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
       const body = (await response.json()) as { data?: Presence };
       if (!body.data || !show(body.data)) throw new Error('Lanyard returned no usable presence');
       writeCache(PRESENCE_KEY, body.data);
+      root.style.opacity = '1';
     } catch {
       // Lanyard is down, or this user is not on it yet: no banner.
       clearInterval(timer);
@@ -346,7 +347,7 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
     // Paint instantly from last visit's cache; the network refresh below
     // replaces it with live data either way.
     const cachedPresence = readCache<Presence>(PRESENCE_KEY, PRESENCE_TTL);
-    if (cachedPresence) show(cachedPresence);
+    if (cachedPresence && show(cachedPresence)) root.style.opacity = '1';
     const cachedWeather = readCache<string>(WEATHER_KEY, WEATHER_TTL);
     if (cachedWeather) {
       cairoWeather = cachedWeather;
