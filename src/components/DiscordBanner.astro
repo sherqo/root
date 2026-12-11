@@ -2,19 +2,56 @@
 // Live Discord presence for the home page, fetched in the browser from Lanyard.
 // Nothing is rendered until PUBLIC_DISCORD_ID is set.
 const discordId = import.meta.env.PUBLIC_DISCORD_ID;
+// Shown from the first paint so the layout never depends on the Lanyard fetch.
+const discordUsername = import.meta.env.PUBLIC_DISCORD_USERNAME;
+const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
 ---
 
 {
   discordId && (
-    <div id="discord-banner" data-discord-id={discordId} class="mb-8 flex items-center gap-3">
-      <span id="discord-avatar" class="bg-border h-10 w-10 shrink-0 overflow-hidden rounded-full" aria-hidden="true" />
-      <div class="min-w-0">
-        <p id="discord-name" class="truncate leading-5 font-medium" />
-        <p class="text-muted truncate text-sm leading-5">
-          <span id="discord-dot" class="text-muted" aria-hidden="true">
-            ●
-          </span>{' '}
-          <span id="discord-text" />
+    <div
+      id="discord-banner"
+      data-discord-id={discordId}
+      class="group mb-8 flex h-[60px] items-center gap-3 [@media(hover:none)]:cursor-pointer">
+      <span class="relative h-10 w-10 shrink-0">
+        <span id="discord-avatar" class="bg-border relative block h-10 w-10 overflow-hidden rounded-full" aria-hidden="true">
+          <img src="/avatar-placeholder.jpg" alt="" width="40" height="40" class="absolute inset-0 h-full w-full object-cover" />
+        </span>
+        <span
+          id="discord-dot"
+          class="border-background absolute -right-0.5 -bottom-0.5 h-4 w-4 animate-pulse rounded-full border-2"
+          style="background-color:#80848e"
+          aria-hidden="true"
+        />
+      </span>
+      <div class="flex h-[60px] min-w-0 flex-col justify-center">
+        <div class="flex h-5 items-baseline gap-x-1 whitespace-nowrap">
+          <p id="discord-name" class="min-w-0 truncate leading-5 font-medium">
+            {discordDisplayName || 'Sherqo'}
+          </p>
+          {discordUsername && (
+            <button
+              id="discord-copy"
+              type="button"
+              class="text-muted hover:text-primary focus-visible:outline-primary min-w-[11ch] shrink-0 cursor-pointer text-left text-sm leading-5 whitespace-nowrap opacity-0 transition-opacity duration-200 hover:underline hover:underline-offset-3 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100"
+              aria-label="Copy Discord username"
+              title="Copy Discord username">
+              <span class="inline-flex items-center gap-x-1">
+                <svg class="h-3.5 w-3.5 shrink-0 translate-y-[1px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0414 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0742.0742 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.176 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.176 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z" />
+                </svg>
+                <span id="discord-username" aria-live="polite">{`@${discordUsername}`}</span>
+              </span>
+            </button>
+          )}
+        </div>
+        <p class="text-muted h-5 truncate text-sm leading-5">
+          <span id="discord-text" class="opacity-0 motion-safe:transition-opacity motion-safe:duration-150">
+            loading
+          </span>
+        </p>
+        <p class="text-muted h-5 truncate text-sm leading-5" aria-label="Local time and weather in Cairo">
+          <span id="discord-cairo">Cairo · --:--</span>
         </p>
       </div>
     </div>
@@ -30,7 +67,14 @@ const discordId = import.meta.env.PUBLIC_DISCORD_ID;
 </noscript>
 
 <script>
-  type Activity = { type?: number; name?: string };
+  type Activity = {
+    type?: number;
+    name?: string;
+    state?: string;
+    details?: string;
+    timestamps?: { start?: number; end?: number };
+    emoji?: { name?: string; id?: string };
+  };
   type Presence = {
     discord_status?: string;
     listening_to_spotify?: boolean;
@@ -42,15 +86,169 @@ const discordId = import.meta.env.PUBLIC_DISCORD_ID;
   const DOT_COLORS: Record<string, string> = { online: '#23a55a', idle: '#f0b232', dnd: '#f23f43' };
   const POLL_MS = 30000;
 
+  const VERBS: Record<number, string> = { 0: 'playing', 1: 'streaming', 2: 'listening to', 5: 'competing in' };
+
+  const WX: Record<number, string> = {
+    0: 'clear',
+    1: 'mainly clear',
+    2: 'partly cloudy',
+    3: 'overcast',
+    45: 'fog',
+    48: 'fog',
+    51: 'drizzle',
+    53: 'drizzle',
+    55: 'drizzle',
+    56: 'freezing drizzle',
+    57: 'freezing drizzle',
+    61: 'rain',
+    63: 'rain',
+    65: 'rain',
+    66: 'freezing rain',
+    67: 'freezing rain',
+    71: 'snow',
+    73: 'snow',
+    75: 'snow',
+    77: 'snow grains',
+    80: 'showers',
+    81: 'showers',
+    82: 'showers',
+    85: 'snow showers',
+    86: 'snow showers',
+    95: 'storm',
+    96: 'storm',
+    99: 'storm',
+  };
+  const WEATHER_MS = 10 * 60 * 1000;
+  const PRESENCE_KEY = 'discord-presence-v1';
+  const WEATHER_KEY = 'cairo-weather-v1';
+
+  function readCache<T>(key: string): T | null {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return null;
+      return (JSON.parse(raw) as { data?: T }).data ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  function writeCache(key: string, data: unknown): void {
+    try {
+      localStorage.setItem(key, JSON.stringify({ data }));
+    } catch {
+      // Storage full or unavailable: caching is best-effort.
+    }
+  }
+
   let timer: ReturnType<typeof setInterval> | undefined;
+  let tickTimer: ReturnType<typeof setInterval> | undefined;
+  let copyTimer: ReturnType<typeof setTimeout> | undefined;
+  let currentUsername = '';
+  let showingFeedback = false;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function customStatusText(presence: Presence): string {
+    const custom = presence.activities?.find(activity => activity.type === 4);
+    if (!custom) return '';
+    return [custom.emoji?.name, custom.state || custom.details].filter(Boolean).join(' ');
+  }
+
+  function formatTick(start?: number): string {
+    if (!start) return '';
+    const totalSecs = Math.max(0, Math.floor((Date.now() - start) / 1000));
+    const secs = String(totalSecs % 60).padStart(2, '0');
+    const totalMins = Math.floor(totalSecs / 60);
+    if (totalMins < 60) return `${totalMins}:${secs}`;
+    const mins = String(totalMins % 60).padStart(2, '0');
+    return `${Math.floor(totalMins / 60)}:${mins}:${secs}`;
+  }
+
+  let lastPresence: Presence | null = null;
+  let cairoWeather = '';
+  let lastWeatherAt = 0;
+
+  // The name never fades (it is identical from the first paint), and neither
+  // does the Cairo line (the label and time are known instantly; only the
+  // weather arrives later). Only the status line fades in, once.
+  function revealLive(): void {
+    const el = document.getElementById('discord-text');
+    if (el) el.style.opacity = '1';
+  }
+
+  function cairoStamp(): string {
+    try {
+      const now = new Date();
+      const date = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Africa/Cairo',
+        day: '2-digit',
+        month: 'short',
+      }).format(now);
+      const time = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Africa/Cairo',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      }).format(now);
+      return `${date} ${time}`;
+    } catch {
+      return '';
+    }
+  }
+
+  function paintCairo(): void {
+    const el = document.getElementById('discord-cairo');
+    if (!el || !el.isConnected) return;
+    const text = ['Cairo', cairoWeather, cairoStamp()].filter(Boolean).join(' · ');
+    el.textContent = text;
+    el.title = text;
+  }
+
+  async function refreshWeather(): Promise<void> {
+    if (Date.now() - lastWeatherAt < WEATHER_MS) return;
+    try {
+      const response = await fetch(
+        'https://api.open-meteo.com/v1/forecast?latitude=30.04&longitude=31.24&current=temperature_2m,weather_code'
+      );
+      if (!response.ok) throw new Error(`weather responded with ${response.status}`);
+      const body = (await response.json()) as { current?: { temperature_2m?: number; weather_code?: number } };
+      if (typeof body.current?.temperature_2m !== 'number') throw new Error('no temperature');
+      const condition = body.current.weather_code !== undefined ? (WX[body.current.weather_code] ?? '') : '';
+      cairoWeather = `${Math.round(body.current.temperature_2m)}°${condition ? ` ${condition}` : ''}`;
+      lastWeatherAt = Date.now();
+      writeCache(WEATHER_KEY, cairoWeather);
+    } catch {
+      // Weather is decoration: the time line stays up without it.
+    }
+    paintCairo();
+  }
+
+  function statusText(presence: Presence): string {
+    const status = presence.discord_status || 'offline';
+    const custom = customStatusText(presence);
+    return [status, custom, activityText(presence)].filter(Boolean).join(' · ');
+  }
+
+  function tick(): void {
+    paintCairo();
+    if (!lastPresence) return;
+    const textElement = document.getElementById('discord-text');
+    if (!textElement || !textElement.isConnected) return;
+    const text = statusText(lastPresence);
+    textElement.textContent = text;
+    textElement.title = text;
+  }
 
   function activityText(presence: Presence): string {
     if (presence.listening_to_spotify && presence.spotify) {
       const track = [presence.spotify.song, presence.spotify.artist].filter(Boolean).join(' - ');
       return track ? `listening to ${track}` : 'listening to Spotify';
     }
-    const game = presence.activities?.find(activity => activity.type === 0 && activity.name);
-    return game?.name ? `playing ${game.name}` : '';
+    const activity = presence.activities?.find(a => a.type !== 4 && a.name && a.type !== undefined && a.type in VERBS);
+    if (!activity?.name) return '';
+    const verb = VERBS[activity.type ?? 0] ?? 'playing';
+    const detail = [activity.details, activity.state].filter(Boolean).join(' · ');
+    const timeStr = formatTick(activity.timestamps?.start);
+    return [`${verb} ${activity.name}`, detail, timeStr].filter(Boolean).join(' · ');
   }
 
   function show(presence: Presence): boolean {
@@ -58,37 +256,95 @@ const discordId = import.meta.env.PUBLIC_DISCORD_ID;
     const name = user?.global_name || user?.username;
     const avatar = document.getElementById('discord-avatar');
     const nameElement = document.getElementById('discord-name');
+    const usernameElement = document.getElementById('discord-username');
+    const copyButton = document.getElementById('discord-copy');
     const textElement = document.getElementById('discord-text');
     const dot = document.getElementById('discord-dot');
     if (!name || !avatar || !nameElement || !textElement || !dot) return false;
 
-    if (user?.id && !avatar.firstElementChild) {
+    if (user?.id) {
       // Lanyard's own avatar link is the fallback: it also covers default avatars.
       const fallback = `https://api.lanyard.rest/${user.id}.png`;
-      const img = document.createElement('img');
-      img.src = user.avatar ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=64` : fallback;
-      img.alt = '';
-      img.width = 40;
-      img.height = 40;
-      img.referrerPolicy = 'no-referrer';
-      img.className = 'h-full w-full object-cover';
-      img.addEventListener(
-        'error',
-        () => {
-          if (img.src === fallback) img.remove();
-          else img.src = fallback;
-        },
-        { once: true }
-      );
-      avatar.append(img);
+      const liveSrc = user.avatar ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=64` : fallback;
+      const liveImg = avatar.querySelector<HTMLImageElement>('img[data-live]');
+      if (liveImg) {
+        // Avatar from an earlier visit or poll: swap it the moment it changes.
+        if (liveImg.dataset['hash'] !== (user.avatar ?? '')) {
+          liveImg.dataset['hash'] = user.avatar ?? '';
+          liveImg.src = liveSrc;
+        }
+      } else {
+        const img = document.createElement('img');
+        img.setAttribute('data-live', '');
+        img.dataset['hash'] = user.avatar ?? '';
+        img.src = liveSrc;
+        img.alt = '';
+        img.width = 40;
+        img.height = 40;
+        img.referrerPolicy = 'no-referrer';
+        img.className = 'absolute inset-0 h-full w-full object-cover';
+        img.style.opacity = '0';
+        img.style.transition = reduceMotion ? 'none' : 'opacity 150ms ease';
+        img.addEventListener(
+          'load',
+          () => {
+            avatar.querySelector('img:not([data-live])')?.remove();
+            img.style.opacity = '1';
+          },
+          { once: true }
+        );
+        img.addEventListener(
+          'error',
+          () => {
+            if (img.src === fallback) img.remove();
+            else img.src = fallback;
+          },
+          { once: true }
+        );
+        avatar.append(img);
+      }
     }
 
-    nameElement.textContent = name;
-    const status = presence.discord_status || 'offline';
-    const activity = activityText(presence);
-    textElement.textContent = activity ? `${status} · ${activity}` : status;
-    dot.style.color = DOT_COLORS[status] ?? '#80848e';
+    const applyTexts = () => {
+      nameElement.textContent = name;
+      if (user?.username && usernameElement && copyButton) {
+        currentUsername = user.username;
+        if (!showingFeedback) usernameElement.textContent = `@${user.username}`;
+        copyButton.setAttribute('aria-label', `Copy Discord username ${user.username}`);
+        copyButton.title = `Copy @${user.username}`;
+      }
+      const text = statusText(presence);
+      textElement.textContent = text;
+      textElement.title = text;
+      lastPresence = presence;
+      dot.style.backgroundColor = DOT_COLORS[presence.discord_status ?? ''] ?? '#80848e';
+      dot.classList.remove('animate-pulse');
+      revealLive();
+    };
+
+    applyTexts();
     return true;
+  }
+
+  function paintOffline(): void {
+    const textElement = document.getElementById('discord-text');
+    const dot = document.getElementById('discord-dot');
+    if (!textElement || !dot) return;
+    textElement.textContent = 'offline';
+    textElement.title = 'offline';
+    dot.style.backgroundColor = '#80848e';
+    dot.classList.remove('animate-pulse');
+    revealLive();
+  }
+
+  async function copyText(text: string): Promise<boolean> {
+    if (!navigator.clipboard) return false;
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   async function refresh(root: HTMLElement): Promise<void> {
@@ -97,11 +353,15 @@ const discordId = import.meta.env.PUBLIC_DISCORD_ID;
       if (!response.ok) throw new Error(`Lanyard responded with ${response.status}`);
       const body = (await response.json()) as { data?: Presence };
       if (!body.data || !show(body.data)) throw new Error('Lanyard returned no usable presence');
+      writeCache(PRESENCE_KEY, body.data);
     } catch {
-      // Lanyard is down, or this user is not on it yet: no banner.
-      clearInterval(timer);
-      root.remove();
+      // Lanyard is down, or this user is not on it yet: degrade to offline
+      // inside the reserved space and keep polling in case it recovers.
+      paintOffline();
     }
+    if (!root.isConnected) return;
+    paintCairo();
+    void refreshWeather();
   }
 
   function initDiscordBanner(): void {
@@ -109,6 +369,60 @@ const discordId = import.meta.env.PUBLIC_DISCORD_ID;
     if (!root || root.dataset['init'] === '1') return;
     root.dataset['init'] = '1';
     clearInterval(timer);
+    clearInterval(tickTimer);
+
+    // Paint instantly from the previous visit; the network refresh below
+    // replaces it with live data the moment it resolves.
+    const cachedPresence = readCache<Presence>(PRESENCE_KEY);
+    if (cachedPresence) show(cachedPresence);
+    const cachedWeather = readCache<string>(WEATHER_KEY);
+    if (typeof cachedWeather === 'string' && cachedWeather) {
+      cairoWeather = cachedWeather;
+      paintCairo();
+    }
+
+    // Touch devices have no hover: tapping the banner toggles the handle.
+    if (window.matchMedia('(hover: none)').matches) {
+      root.addEventListener('click', e => {
+        if ((e.target as HTMLElement).closest('#discord-copy')) return;
+        const button = document.getElementById('discord-copy');
+        if (!button) return;
+        button.style.opacity = button.style.opacity === '1' ? '' : '1';
+      });
+    }
+
+    const copyButton = document.getElementById('discord-copy');
+    const usernameElement = document.getElementById('discord-username');
+    if (!currentUsername && usernameElement?.textContent.startsWith('@')) {
+      currentUsername = usernameElement.textContent.slice(1);
+    }
+    if (copyButton && copyButton.dataset['copyInit'] !== '1') {
+      copyButton.dataset['copyInit'] = '1';
+      copyButton.addEventListener('click', e => {
+        if (!currentUsername || !usernameElement) return;
+        // Mouse/touch clicks leave focus behind, which would keep the handle
+        // revealed after the pointer leaves. Keyboard focus is left alone.
+        if (e.detail > 0) copyButton.blur();
+        // Freeze the width first so the text swap below cannot move anything.
+        copyButton.style.width = `${copyButton.offsetWidth}px`;
+        void copyText(currentUsername).then(ok => {
+          showingFeedback = true;
+          usernameElement.textContent = ok ? 'copied!' : 'copy failed';
+          clearTimeout(copyTimer);
+          copyTimer = setTimeout(() => {
+            usernameElement.textContent = `@${currentUsername}`;
+            copyButton.style.width = '';
+            showingFeedback = false;
+          }, 1500);
+        });
+      });
+    }
+
+    // Cairo is independent of Lanyard: paint the time immediately, fetch the
+    // weather in the background.
+    paintCairo();
+    void refreshWeather();
+
     void refresh(root);
     timer = setInterval(() => {
       if (!root.isConnected) {
@@ -117,6 +431,7 @@ const discordId = import.meta.env.PUBLIC_DISCORD_ID;
       }
       void refresh(root);
     }, POLL_MS);
+    if (!reduceMotion) tickTimer = setInterval(tick, 1000);
   }
 
   initDiscordBanner();

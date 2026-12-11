@@ -1,9 +1,7 @@
 ---
 import ThemeToggler from './ThemeToggler.astro';
 import { links } from '@/lib/links';
-import { buildInfo } from '@/lib/buildInfo';
 const mail = 'hi@sherqo.me';
-const { date, sha } = buildInfo();
 ---
 
 <footer
@@ -18,17 +16,7 @@ const { date, sha } = buildInfo();
   <a href={links['linkedin']} target="_blank" rel="noopener noreferrer">linkedin</a>
   <a href="/feed.xml">rss</a>
   <a href="/pgp.asc">gpg</a>
+  <a href="/now">now</a>
 
   <ThemeToggler />
 </footer>
-
-<p class="text-muted mt-2 text-sm">
-  updated {date}{
-    sha && (
-      <>
-        {' '}
-        · <span class="sr-only">commit</span> {sha}
-      </>
-    )
-  }
-</p>

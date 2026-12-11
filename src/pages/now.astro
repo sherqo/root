@@ -1,0 +1,21 @@
+---
+import PageHeader from '@/components/PageHeader.astro';
+import PageLayout from '@/components/PageLayout.astro';
+
+const siteUrl = Astro.url.origin;
+---
+
+<PageLayout
+  title="Now"
+  description="What Sharqawy Wael (Sherqo / sharqawycs) is doing now."
+  structuredData={{
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    '@id': `${siteUrl}/now/#webpage`,
+    url: `${siteUrl}/now/`,
+    name: 'What Sharqawy Wael is doing now',
+  }}>
+  <PageHeader>Now</PageHeader>
+
+  <p class="text-muted">Nothing here yet.</p>
+</PageLayout>
