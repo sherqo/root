@@ -10,11 +10,11 @@
       ]
     },
     {
-      "source": "/pgp.asc",
+      "source": "/pgp.asc.txt",
       "headers": [
         {
           "key": "Content-Type",
-          "value": "application/pgp-keys"
+          "value": "text/plain; charset=utf-8"
         }
       ]
     },

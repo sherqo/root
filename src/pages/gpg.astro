@@ -1,0 +1,62 @@
+---
+import PageHeader from '@/components/PageHeader.astro';
+import PageLayout from '@/components/PageLayout.astro';
+
+const siteUrl = Astro.url.origin;
+const fingerprint = 'A43F 5CB8 08BA 4C68 03C5 5B86 5B17 5489 1887 1B8';
+---
+
+<PageLayout
+  title="GPG"
+  description="Sharqawy Wael's GPG public key fingerprint and key."
+  structuredData={{
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    '@id': `${siteUrl}/gpg/#webpage`,
+    url: `${siteUrl}/gpg/`,
+    name: "Sharqawy Wael's GPG key",
+  }}>
+  <PageHeader>GPG</PageHeader>
+
+  <h2 class="mt-8 mb-2 text-xl leading-[1.2] font-bold">Fingerprint</h2>
+  <p>
+    <button
+      id="gpg-copy"
+      type="button"
+      class="hover:text-primary focus-visible:outline-primary cursor-pointer font-mono text-base break-all underline underline-offset-3 focus-visible:outline-2 focus-visible:outline-offset-2"
+      aria-label="Copy GPG fingerprint"
+      title="Copy fingerprint">
+      <span id="gpg-fingerprint">{fingerprint}</span>
+    </button>{' '}
+    <span id="gpg-copied" class="text-muted font-mono text-sm" aria-live="polite"></span>
+  </p>
+
+  <h2 class="mt-8 mb-2 text-xl leading-[1.2] font-bold">Key</h2>
+  <p>
+    <a href="/pgp.asc.txt">pgp.asc.txt</a> · key ID <span class="font-mono">57B17548918871B8</span> · ed25519, created 2026-03-01.
+  </p>
+
+  <script is:inline>
+    (() => {
+      const button = document.getElementById('gpg-copy');
+      const text = document.getElementById('gpg-fingerprint');
+      const label = document.getElementById('gpg-copied');
+      if (!button || !text || !label) return;
+      let timer;
+      const original = text.textContent || '';
+      button.addEventListener('click', () => {
+        const done = ok => {
+          label.textContent = ok ? 'copied' : 'copy failed';
+          clearTimeout(timer);
+          timer = setTimeout(() => (label.textContent = ''), 1500);
+        };
+        if (navigator.clipboard)
+          navigator.clipboard.writeText(original.replace(/ /g, '')).then(
+            () => done(true),
+            () => done(false)
+          );
+        else done(false);
+      });
+    })();
+  </script>
+</PageLayout>
