@@ -1,9 +1,7 @@
 ---
 import ThemeToggler from './ThemeToggler.astro';
 import { links } from '@/lib/links';
-import { buildInfo } from '@/lib/buildInfo';
 const mail = 'hi@sherqo.me';
-const { date, sha } = buildInfo();
 ---
 
 <footer
@@ -22,14 +20,3 @@ const { date, sha } = buildInfo();
 
   <ThemeToggler />
 </footer>
-
-<p class="text-muted mt-2 text-sm">
-  updated {date}{
-    sha && (
-      <>
-        {' '}
-        · <span class="sr-only">commit</span> <a href={`https://github.com/sherqo/root/commit/${sha}`}>{sha}</a>
-      </>
-    )
-  }
-</p>
