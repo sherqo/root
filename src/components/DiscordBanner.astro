@@ -91,7 +91,6 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
   let timer: ReturnType<typeof setInterval> | undefined;
   let tickTimer: ReturnType<typeof setInterval> | undefined;
   let copyTimer: ReturnType<typeof setTimeout> | undefined;
-  let hasLoaded = false;
   let currentUsername = '';
   let showingFeedback = false;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -218,20 +217,7 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
       dot.classList.remove('animate-pulse');
     };
 
-    if (!hasLoaded && !reduceMotion) {
-      // First load: crossfade the placeholder name/status into the real ones.
-      hasLoaded = true;
-      nameElement.style.opacity = '0';
-      textElement.style.opacity = '0';
-      setTimeout(() => {
-        applyTexts();
-        nameElement.style.opacity = '1';
-        textElement.style.opacity = '1';
-      }, 160);
-    } else {
-      hasLoaded = true;
-      applyTexts();
-    }
+    applyTexts();
     return true;
   }
 
