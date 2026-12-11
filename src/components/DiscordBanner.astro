@@ -6,24 +6,30 @@ const discordId = import.meta.env.PUBLIC_DISCORD_ID;
 
 {
   discordId && (
-    <div id="discord-banner" data-discord-id={discordId} class="mb-8 flex items-center gap-3">
-      <span id="discord-avatar" class="bg-border h-10 w-10 shrink-0 overflow-hidden rounded-full" aria-hidden="true" />
+    <div id="discord-banner" data-discord-id={discordId} class="group mb-8 flex items-center gap-3">
+      <span class="relative h-10 w-10 shrink-0">
+        <span id="discord-avatar" class="bg-border block h-10 w-10 overflow-hidden rounded-full" aria-hidden="true" />
+        <span
+          id="discord-dot"
+          class="border-background absolute -right-0.5 -bottom-0.5 h-4 w-4 rounded-full border-2"
+          style="background-color:#80848e"
+          aria-hidden="true"
+        />
+      </span>
       <div class="min-w-0">
         <div class="flex flex-wrap items-baseline gap-x-2">
           <p id="discord-name" class="min-w-0 truncate leading-5 font-medium" />
           <button
             id="discord-copy"
             type="button"
-            class="text-muted hover:text-primary focus-visible:outline-primary hidden cursor-pointer text-sm leading-5 underline underline-offset-3 focus-visible:outline-2 focus-visible:outline-offset-2"
-            aria-label="Copy Discord username">
+            class="text-muted hover:text-primary focus-visible:outline-primary hidden cursor-pointer text-sm leading-5 opacity-60 transition-opacity duration-200 hover:underline hover:underline-offset-3 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100"
+            aria-label="Copy Discord username"
+            title="Copy Discord username">
             <span id="discord-username" />
             <span id="discord-copy-label" aria-live="polite" />
           </button>
         </div>
         <p class="text-muted truncate text-sm leading-5">
-          <span id="discord-dot" class="text-muted" aria-hidden="true">
-            ●
-          </span>{' '}
           <span id="discord-text" />
         </p>
       </div>
@@ -129,13 +135,14 @@ const discordId = import.meta.env.PUBLIC_DISCORD_ID;
     if (user?.username && usernameElement && copyButton) {
       usernameElement.textContent = `@${user.username}`;
       copyButton.setAttribute('aria-label', `Copy Discord username ${user.username}`);
+      copyButton.title = `Copy @${user.username}`;
       copyButton.classList.remove('hidden');
     }
     const status = presence.discord_status || 'offline';
     const parts = [status, customStatusText(presence), activityText(presence)].filter(Boolean);
     textElement.textContent = parts.join(' · ');
     textElement.title = textElement.textContent;
-    dot.style.color = DOT_COLORS[status] ?? '#80848e';
+    dot.style.backgroundColor = DOT_COLORS[status] ?? '#80848e';
     return true;
   }
 
