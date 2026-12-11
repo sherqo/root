@@ -86,6 +86,30 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
 
   const DOT_COLORS: Record<string, string> = { online: '#23a55a', idle: '#f0b232', dnd: '#f23f43' };
   const POLL_MS = 30000;
+  const PRESENCE_KEY = 'discord-presence-v1';
+  const PRESENCE_TTL = 60 * 1000;
+  const WEATHER_KEY = 'cairo-weather-v1';
+  const WEATHER_TTL = 30 * 60 * 1000;
+
+  function readCache<T>(key: string, ttl: number): T | null {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as { at?: number; data?: T };
+      if (typeof parsed.at !== 'number' || Date.now() - parsed.at > ttl) return null;
+      return (parsed.data ?? null) as T | null;
+    } catch {
+      return null;
+    }
+  }
+
+  function writeCache(key: string, data: unknown): void {
+    try {
+      localStorage.setItem(key, JSON.stringify({ at: Date.now(), data }));
+    } catch {
+      // Storage full or unavailable: caching is best-effort.
+    }
+  }
 
   const VERBS: Record<number, string> = { 0: 'playing', 1: 'streaming', 2: 'listening to', 5: 'competing in' };
 
@@ -181,6 +205,7 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
       const condition = body.current.weather_code !== undefined ? (WX[body.current.weather_code] ?? '') : '';
       cairoWeather = `${Math.round(body.current.temperature_2m)}°${condition ? ` ${condition}` : ''}`;
       lastWeatherAt = Date.now();
+      writeCache(WEATHER_KEY, cairoWeather);
     } catch {
       // Weather is decoration: the time line stays up without it.
     }
@@ -293,6 +318,7 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
       if (!response.ok) throw new Error(`Lanyard responded with ${response.status}`);
       const body = (await response.json()) as { data?: Presence };
       if (!body.data || !show(body.data)) throw new Error('Lanyard returned no usable presence');
+      writeCache(PRESENCE_KEY, body.data);
     } catch {
       // Lanyard is down, or this user is not on it yet: no banner.
       clearInterval(timer);
@@ -309,6 +335,16 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
     root.dataset['init'] = '1';
     clearInterval(timer);
     clearInterval(tickTimer);
+
+    // Paint instantly from last visit's cache; the network refresh below
+    // replaces it with live data either way.
+    const cachedPresence = readCache<Presence>(PRESENCE_KEY, PRESENCE_TTL);
+    if (cachedPresence) show(cachedPresence);
+    const cachedWeather = readCache<string>(WEATHER_KEY, WEATHER_TTL);
+    if (cachedWeather) {
+      cairoWeather = cachedWeather;
+      paintCairo();
+    }
 
     // Touch devices have no hover: tapping the banner toggles the handle.
     if (window.matchMedia('(hover: none)').matches) {
