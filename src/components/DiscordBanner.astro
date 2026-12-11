@@ -12,7 +12,7 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
     <div
       id="discord-banner"
       data-discord-id={discordId}
-      class="group mb-8 flex h-[60px] items-center gap-3 opacity-0 motion-safe:transition-opacity motion-safe:duration-300 [@media(hover:none)]:cursor-pointer">
+      class="group mb-8 flex h-[60px] items-center gap-3 [@media(hover:none)]:cursor-pointer">
       <span class="relative h-10 w-10 shrink-0">
         <span id="discord-avatar" class="bg-border relative block h-10 w-10 overflow-hidden rounded-full" aria-hidden="true">
           <img src="/avatar-placeholder.jpg" alt="" width="40" height="40" class="absolute inset-0 h-full w-full object-cover" />
@@ -348,7 +348,6 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
       paintOffline();
     }
     if (!root.isConnected) return;
-    root.style.opacity = '1';
     paintCairo();
     void refreshWeather();
   }
@@ -363,7 +362,7 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
     // Paint instantly from the previous visit; the network refresh below
     // replaces it with live data the moment it resolves.
     const cachedPresence = readCache<Presence>(PRESENCE_KEY);
-    if (cachedPresence && show(cachedPresence)) root.style.opacity = '1';
+    if (cachedPresence) show(cachedPresence);
     const cachedWeather = readCache<string>(WEATHER_KEY);
     if (typeof cachedWeather === 'string' && cachedWeather) {
       cairoWeather = cachedWeather;
