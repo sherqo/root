@@ -8,7 +8,10 @@ const discordUsername = import.meta.env.PUBLIC_DISCORD_USERNAME;
 
 {
   discordId && (
-    <div id="discord-banner" data-discord-id={discordId} class="group mb-8 flex h-10 items-center gap-3">
+    <div
+      id="discord-banner"
+      data-discord-id={discordId}
+      class="group mb-8 flex h-10 items-center gap-3 [@media(hover:none)]:cursor-pointer">
       <span class="relative h-10 w-10 shrink-0">
         <span id="discord-avatar" class="bg-border relative block h-10 w-10 overflow-hidden rounded-full" aria-hidden="true">
           <svg class="text-muted absolute inset-0 h-full w-full" viewBox="0 0 40 40" fill="currentColor" aria-hidden="true">
@@ -85,6 +88,7 @@ const discordUsername = import.meta.env.PUBLIC_DISCORD_USERNAME;
   const VERBS: Record<number, string> = { 0: 'playing', 1: 'streaming', 2: 'listening to', 5: 'competing in' };
 
   let timer: ReturnType<typeof setInterval> | undefined;
+  let tickTimer: ReturnType<typeof setInterval> | undefined;
   let copyTimer: ReturnType<typeof setTimeout> | undefined;
   let hasLoaded = false;
   let currentUsername = '';
@@ -107,7 +111,42 @@ const discordUsername = import.meta.env.PUBLIC_DISCORD_USERNAME;
     return [custom.emoji?.name, custom.state || custom.details].filter(Boolean).join(' ');
   }
 
-  function activityText(presence: Presence): string {
+  function formatTick(start?: number): string {
+    if (!start) return '';
+    const totalSecs = Math.max(0, Math.floor((Date.now() - start) / 1000));
+    const secs = String(totalSecs % 60).padStart(2, '0');
+    const totalMins = Math.floor(totalSecs / 60);
+    if (totalMins < 60) return `${totalMins}:${secs}`;
+    const mins = String(totalMins % 60).padStart(2, '0');
+    return `${Math.floor(totalMins / 60)}:${mins}:${secs}`;
+  }
+
+  let tickStart: number | undefined;
+  let lastPresence: Presence | null = null;
+
+  function activityStart(presence: Presence): number | undefined {
+    if (presence.listening_to_spotify && presence.spotify) return undefined;
+    const activity = presence.activities?.find(a => a.type !== 4 && a.name && a.type !== undefined && a.type in VERBS);
+    return activity?.timestamps?.start;
+  }
+
+  function statusText(presence: Presence, ticking: boolean): string {
+    const status = presence.discord_status || 'offline';
+    const custom = customStatusText(presence);
+    const tick = ticking && tickStart ? formatTick(tickStart) : undefined;
+    return [status, custom, activityText(presence, tick)].filter(Boolean).join(' · ');
+  }
+
+  function tick(): void {
+    if (!tickStart || !lastPresence) return;
+    const textElement = document.getElementById('discord-text');
+    if (!textElement || !textElement.isConnected) return;
+    const text = statusText(lastPresence, true);
+    textElement.textContent = text;
+    textElement.title = text;
+  }
+
+  function activityText(presence: Presence, time?: string): string {
     if (presence.listening_to_spotify && presence.spotify) {
       const track = [presence.spotify.song, presence.spotify.artist].filter(Boolean).join(' - ');
       return track ? `listening to ${track}` : 'listening to Spotify';
@@ -116,8 +155,8 @@ const discordUsername = import.meta.env.PUBLIC_DISCORD_USERNAME;
     if (!activity?.name) return '';
     const verb = VERBS[activity.type ?? 0] ?? 'playing';
     const detail = [activity.details, activity.state].filter(Boolean).join(' · ');
-    const time = elapsed(activity.timestamps?.start);
-    return [`${verb} ${activity.name}`, detail, time].filter(Boolean).join(' · ');
+    const timeStr = time ?? elapsed(activity.timestamps?.start);
+    return [`${verb} ${activity.name}`, detail, timeStr].filter(Boolean).join(' · ');
   }
 
   function show(presence: Presence): boolean {
@@ -169,11 +208,12 @@ const discordUsername = import.meta.env.PUBLIC_DISCORD_USERNAME;
         copyButton.setAttribute('aria-label', `Copy Discord username ${user.username}`);
         copyButton.title = `Copy @${user.username}`;
       }
-      const status = presence.discord_status || 'offline';
-      const parts = [status, customStatusText(presence), activityText(presence)].filter(Boolean);
-      textElement.textContent = parts.join(' · ');
-      textElement.title = textElement.textContent;
-      dot.style.backgroundColor = DOT_COLORS[status] ?? '#80848e';
+      const text = statusText(presence, false);
+      textElement.textContent = text;
+      textElement.title = text;
+      tickStart = activityStart(presence);
+      lastPresence = presence;
+      dot.style.backgroundColor = DOT_COLORS[presence.discord_status ?? ''] ?? '#80848e';
       dot.classList.remove('animate-pulse');
     };
 
@@ -222,6 +262,17 @@ const discordUsername = import.meta.env.PUBLIC_DISCORD_USERNAME;
     if (!root || root.dataset['init'] === '1') return;
     root.dataset['init'] = '1';
     clearInterval(timer);
+    clearInterval(tickTimer);
+
+    // Touch devices have no hover: tapping the banner toggles the handle.
+    if (window.matchMedia('(hover: none)').matches) {
+      root.addEventListener('click', e => {
+        if ((e.target as HTMLElement).closest('#discord-copy')) return;
+        const button = document.getElementById('discord-copy');
+        if (!button) return;
+        button.style.opacity = button.style.opacity === '1' ? '' : '1';
+      });
+    }
 
     const copyButton = document.getElementById('discord-copy');
     const usernameElement = document.getElementById('discord-username');
@@ -258,6 +309,7 @@ const discordUsername = import.meta.env.PUBLIC_DISCORD_USERNAME;
       }
       void refresh(root);
     }, POLL_MS);
+    if (!reduceMotion) tickTimer = setInterval(tick, 1000);
   }
 
   initDiscordBanner();
