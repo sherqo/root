@@ -11,7 +11,7 @@ Sharqawy Wael is a software engineer and systems builder. Sherqo is his nickname
 - X: https://x.com/sharqawycs
 - YouTube: https://youtube.com/@sharqawycs
 - Resume: https://resume.sherqo.me/Sharqawy_Wael_Resume.pdf
-- GPG key: https://www.sherqo.me/gpg (raw key: https://www.sherqo.me/pgp.asc)
+- GPG key: https://www.sherqo.me/gpg (raw key: https://www.sherqo.me/pgp.asc.txt)
 
 ## Focus
 
