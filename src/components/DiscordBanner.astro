@@ -259,14 +259,14 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
       const liveImg = avatar.querySelector<HTMLImageElement>('img[data-live]');
       if (liveImg) {
         // Avatar from an earlier visit or poll: swap it the moment it changes.
-        if (liveImg.dataset.hash !== (user.avatar ?? '')) {
-          liveImg.dataset.hash = user.avatar ?? '';
+        if (liveImg.dataset['hash'] !== (user.avatar ?? '')) {
+          liveImg.dataset['hash'] = user.avatar ?? '';
           liveImg.src = liveSrc;
         }
       } else {
         const img = document.createElement('img');
         img.setAttribute('data-live', '');
-        img.dataset.hash = user.avatar ?? '';
+        img.dataset['hash'] = user.avatar ?? '';
         img.src = liveSrc;
         img.alt = '';
         img.width = 40;
