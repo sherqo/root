@@ -46,10 +46,10 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
           )}
         </div>
         <p class="text-muted h-5 truncate text-sm leading-5">
-          <span id="discord-text">loading</span>
+          <span id="discord-text" class="opacity-0 motion-safe:transition-opacity motion-safe:duration-150">loading</span>
         </p>
         <p class="text-muted h-5 truncate text-sm leading-5" aria-label="Local time and weather in Cairo">
-          <span id="discord-cairo">Cairo · --:--</span>
+          <span id="discord-cairo" class="opacity-0 motion-safe:transition-opacity motion-safe:duration-150">Cairo · --:--</span>
         </p>
       </div>
     </div>
@@ -165,6 +165,15 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
   let cairoWeather = '';
   let lastWeatherAt = 0;
 
+  // The name never fades (it is identical from the first paint). Only the
+  // lines that actually change fade in, once, the moment live data lands.
+  function revealLive(): void {
+    for (const id of ['discord-text', 'discord-cairo']) {
+      const el = document.getElementById(id);
+      if (el) el.style.opacity = '1';
+    }
+  }
+
   function cairoStamp(): string {
     try {
       const now = new Date();
@@ -274,7 +283,7 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
         img.referrerPolicy = 'no-referrer';
         img.className = 'absolute inset-0 h-full w-full object-cover';
         img.style.opacity = '0';
-        img.style.transition = reduceMotion ? 'none' : 'opacity 300ms ease';
+        img.style.transition = reduceMotion ? 'none' : 'opacity 150ms ease';
         img.addEventListener(
           'load',
           () => {
@@ -309,6 +318,7 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
       lastPresence = presence;
       dot.style.backgroundColor = DOT_COLORS[presence.discord_status ?? ''] ?? '#80848e';
       dot.classList.remove('animate-pulse');
+      revealLive();
     };
 
     applyTexts();
@@ -323,6 +333,7 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
     textElement.title = 'offline';
     dot.style.backgroundColor = '#80848e';
     dot.classList.remove('animate-pulse');
+    revealLive();
   }
 
   async function copyText(text: string): Promise<boolean> {
