@@ -79,6 +79,8 @@ const discordId = import.meta.env.PUBLIC_DISCORD_ID;
   let timer: ReturnType<typeof setInterval> | undefined;
   let copyTimer: ReturnType<typeof setTimeout> | undefined;
   let hasLoaded = false;
+  let currentUsername = '';
+  let usernameDismissed = false;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function elapsed(start?: number): string {
@@ -154,10 +156,13 @@ const discordId = import.meta.env.PUBLIC_DISCORD_ID;
     const applyTexts = () => {
       nameElement.textContent = name;
       if (user?.username && usernameElement && copyButton) {
-        usernameElement.textContent = `@${user.username}`;
-        copyButton.setAttribute('aria-label', `Copy Discord username ${user.username}`);
-        copyButton.title = `Copy @${user.username}`;
-        copyButton.classList.remove('hidden');
+        currentUsername = user.username;
+        if (!usernameDismissed) {
+          usernameElement.textContent = `@${user.username}`;
+          copyButton.setAttribute('aria-label', `Copy Discord username ${user.username}`);
+          copyButton.title = `Copy @${user.username}`;
+          copyButton.classList.remove('hidden');
+        }
       }
       const status = presence.discord_status || 'offline';
       const parts = [status, customStatusText(presence), activityText(presence)].filter(Boolean);
@@ -215,16 +220,28 @@ const discordId = import.meta.env.PUBLIC_DISCORD_ID;
 
     const copyButton = document.getElementById('discord-copy');
     const copyLabel = document.getElementById('discord-copy-label');
+    const usernameElement = document.getElementById('discord-username');
     if (copyButton && copyButton.dataset['copyInit'] !== '1') {
       copyButton.dataset['copyInit'] = '1';
       copyButton.addEventListener('click', () => {
-        const username = document.getElementById('discord-username')?.textContent.replace(/^@/, '');
-        if (!username || !copyLabel) return;
-        void copyText(username).then(ok => {
+        if (!currentUsername || !copyLabel) return;
+        void copyText(currentUsername).then(ok => {
+          if (ok) {
+            // Username is taken down together with the copied feedback:
+            // it only comes back on the next hover of the banner.
+            usernameDismissed = true;
+            if (usernameElement) usernameElement.textContent = '';
+          }
           copyLabel.textContent = ok ? '· copied' : '· copy failed';
           clearTimeout(copyTimer);
           copyTimer = setTimeout(() => (copyLabel.textContent = ''), 1500);
         });
+      });
+      root.addEventListener('mouseenter', () => {
+        if (!usernameDismissed) return;
+        usernameDismissed = false;
+        if (usernameElement && currentUsername) usernameElement.textContent = `@${currentUsername}`;
+        if (copyLabel) copyLabel.textContent = '';
       });
     }
 
