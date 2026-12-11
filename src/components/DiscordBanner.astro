@@ -117,6 +117,26 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
     99: 'storm',
   };
   const WEATHER_MS = 10 * 60 * 1000;
+  const PRESENCE_KEY = 'discord-presence-v1';
+  const WEATHER_KEY = 'cairo-weather-v1';
+
+  function readCache<T>(key: string): T | null {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return null;
+      return (JSON.parse(raw) as { data?: T }).data ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  function writeCache(key: string, data: unknown): void {
+    try {
+      localStorage.setItem(key, JSON.stringify({ data }));
+    } catch {
+      // Storage full or unavailable: caching is best-effort.
+    }
+  }
 
   let timer: ReturnType<typeof setInterval> | undefined;
   let tickTimer: ReturnType<typeof setInterval> | undefined;
@@ -185,6 +205,7 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
       const condition = body.current.weather_code !== undefined ? (WX[body.current.weather_code] ?? '') : '';
       cairoWeather = `${Math.round(body.current.temperature_2m)}°${condition ? ` ${condition}` : ''}`;
       lastWeatherAt = Date.now();
+      writeCache(WEATHER_KEY, cairoWeather);
     } catch {
       // Weather is decoration: the time line stays up without it.
     }
@@ -231,36 +252,47 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
     const dot = document.getElementById('discord-dot');
     if (!name || !avatar || !nameElement || !textElement || !dot) return false;
 
-    if (user?.id && !avatar.querySelector('img[data-live]')) {
+    if (user?.id) {
       // Lanyard's own avatar link is the fallback: it also covers default avatars.
       const fallback = `https://api.lanyard.rest/${user.id}.png`;
-      const img = document.createElement('img');
-      img.setAttribute('data-live', '');
-      img.src = user.avatar ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=64` : fallback;
-      img.alt = '';
-      img.width = 40;
-      img.height = 40;
-      img.referrerPolicy = 'no-referrer';
-      img.className = 'absolute inset-0 h-full w-full object-cover';
-      img.style.opacity = '0';
-      img.style.transition = reduceMotion ? 'none' : 'opacity 300ms ease';
-      img.addEventListener(
-        'load',
-        () => {
-          avatar.querySelector('img:not([data-live])')?.remove();
-          img.style.opacity = '1';
-        },
-        { once: true }
-      );
-      img.addEventListener(
-        'error',
-        () => {
-          if (img.src === fallback) img.remove();
-          else img.src = fallback;
-        },
-        { once: true }
-      );
-      avatar.append(img);
+      const liveSrc = user.avatar ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=64` : fallback;
+      const liveImg = avatar.querySelector<HTMLImageElement>('img[data-live]');
+      if (liveImg) {
+        // Avatar from an earlier visit or poll: swap it the moment it changes.
+        if (liveImg.dataset.hash !== (user.avatar ?? '')) {
+          liveImg.dataset.hash = user.avatar ?? '';
+          liveImg.src = liveSrc;
+        }
+      } else {
+        const img = document.createElement('img');
+        img.setAttribute('data-live', '');
+        img.dataset.hash = user.avatar ?? '';
+        img.src = liveSrc;
+        img.alt = '';
+        img.width = 40;
+        img.height = 40;
+        img.referrerPolicy = 'no-referrer';
+        img.className = 'absolute inset-0 h-full w-full object-cover';
+        img.style.opacity = '0';
+        img.style.transition = reduceMotion ? 'none' : 'opacity 300ms ease';
+        img.addEventListener(
+          'load',
+          () => {
+            avatar.querySelector('img:not([data-live])')?.remove();
+            img.style.opacity = '1';
+          },
+          { once: true }
+        );
+        img.addEventListener(
+          'error',
+          () => {
+            if (img.src === fallback) img.remove();
+            else img.src = fallback;
+          },
+          { once: true }
+        );
+        avatar.append(img);
+      }
     }
 
     const applyTexts = () => {
@@ -309,6 +341,7 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
       if (!response.ok) throw new Error(`Lanyard responded with ${response.status}`);
       const body = (await response.json()) as { data?: Presence };
       if (!body.data || !show(body.data)) throw new Error('Lanyard returned no usable presence');
+      writeCache(PRESENCE_KEY, body.data);
     } catch {
       // Lanyard is down, or this user is not on it yet: degrade to offline
       // inside the reserved space and keep polling in case it recovers.
@@ -326,6 +359,16 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
     root.dataset['init'] = '1';
     clearInterval(timer);
     clearInterval(tickTimer);
+
+    // Paint instantly from the previous visit; the network refresh below
+    // replaces it with live data the moment it resolves.
+    const cachedPresence = readCache<Presence>(PRESENCE_KEY);
+    if (cachedPresence && show(cachedPresence)) root.style.opacity = '1';
+    const cachedWeather = readCache<string>(WEATHER_KEY);
+    if (typeof cachedWeather === 'string' && cachedWeather) {
+      cairoWeather = cachedWeather;
+      paintCairo();
+    }
 
     // Touch devices have no hover: tapping the banner toggles the handle.
     if (window.matchMedia('(hover: none)').matches) {
