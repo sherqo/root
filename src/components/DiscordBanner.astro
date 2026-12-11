@@ -12,7 +12,7 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
     <div
       id="discord-banner"
       data-discord-id={discordId}
-      class="group mb-8 flex h-10 items-center gap-3 [@media(hover:none)]:cursor-pointer">
+      class="group mb-8 flex h-[60px] items-center gap-3 [@media(hover:none)]:cursor-pointer">
       <span class="relative h-10 w-10 shrink-0">
         <span id="discord-avatar" class="bg-border relative block h-10 w-10 overflow-hidden rounded-full" aria-hidden="true">
           <svg class="text-muted absolute inset-0 h-full w-full" viewBox="0 0 40 40" fill="currentColor" aria-hidden="true">
@@ -27,7 +27,7 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
           aria-hidden="true"
         />
       </span>
-      <div class="flex h-10 min-w-0 flex-col justify-center">
+      <div class="flex h-[60px] min-w-0 flex-col justify-center">
         <div class="flex h-5 items-baseline gap-x-1 whitespace-nowrap">
           <p id="discord-name" class="min-w-0 truncate leading-5 font-medium">
             {discordDisplayName || 'Sherqo'}
@@ -50,6 +50,9 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
         </div>
         <p class="text-muted h-5 truncate text-sm leading-5">
           <span id="discord-text">loading</span>
+        </p>
+        <p class="text-muted h-5 truncate text-sm leading-5" aria-label="Local time and weather in Cairo">
+          <span id="discord-cairo">Cairo · --:--</span>
         </p>
       </div>
     </div>
@@ -86,6 +89,38 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
 
   const VERBS: Record<number, string> = { 0: 'playing', 1: 'streaming', 2: 'listening to', 5: 'competing in' };
 
+  const WX: Record<number, string> = {
+    0: 'clear',
+    1: 'mainly clear',
+    2: 'partly cloudy',
+    3: 'overcast',
+    45: 'fog',
+    48: 'fog',
+    51: 'drizzle',
+    53: 'drizzle',
+    55: 'drizzle',
+    56: 'freezing drizzle',
+    57: 'freezing drizzle',
+    61: 'rain',
+    63: 'rain',
+    65: 'rain',
+    66: 'freezing rain',
+    67: 'freezing rain',
+    71: 'snow',
+    73: 'snow',
+    75: 'snow',
+    77: 'snow grains',
+    80: 'showers',
+    81: 'showers',
+    82: 'showers',
+    85: 'snow showers',
+    86: 'snow showers',
+    95: 'storm',
+    96: 'storm',
+    99: 'storm',
+  };
+  const WEATHER_MS = 10 * 60 * 1000;
+
   let timer: ReturnType<typeof setInterval> | undefined;
   let tickTimer: ReturnType<typeof setInterval> | undefined;
   let copyTimer: ReturnType<typeof setTimeout> | undefined;
@@ -110,6 +145,47 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
   }
 
   let lastPresence: Presence | null = null;
+  let cairoWeather = '';
+  let lastWeatherAt = 0;
+
+  function cairoTime(): string {
+    try {
+      return new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Africa/Cairo',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      }).format(new Date());
+    } catch {
+      return '';
+    }
+  }
+
+  function paintCairo(): void {
+    const el = document.getElementById('discord-cairo');
+    if (!el || !el.isConnected) return;
+    const text = ['Cairo', cairoWeather, cairoTime()].filter(Boolean).join(' · ');
+    el.textContent = text;
+    el.title = text;
+  }
+
+  async function refreshWeather(): Promise<void> {
+    if (Date.now() - lastWeatherAt < WEATHER_MS) return;
+    try {
+      const response = await fetch(
+        'https://api.open-meteo.com/v1/forecast?latitude=30.04&longitude=31.24&current=temperature_2m,weather_code'
+      );
+      if (!response.ok) throw new Error(`weather responded with ${response.status}`);
+      const body = (await response.json()) as { current?: { temperature_2m?: number; weather_code?: number } };
+      if (typeof body.current?.temperature_2m !== 'number') throw new Error('no temperature');
+      const condition = body.current.weather_code !== undefined ? (WX[body.current.weather_code] ?? '') : '';
+      cairoWeather = `${Math.round(body.current.temperature_2m)}°${condition ? ` ${condition}` : ''}`;
+      lastWeatherAt = Date.now();
+    } catch {
+      // Weather is decoration: the time line stays up without it.
+    }
+    paintCairo();
+  }
 
   function statusText(presence: Presence): string {
     const status = presence.discord_status || 'offline';
@@ -118,6 +194,7 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
   }
 
   function tick(): void {
+    paintCairo();
     if (!lastPresence) return;
     const textElement = document.getElementById('discord-text');
     if (!textElement || !textElement.isConnected) return;
@@ -221,6 +298,9 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
       clearInterval(timer);
       root.remove();
     }
+    if (!root.isConnected) return;
+    paintCairo();
+    void refreshWeather();
   }
 
   function initDiscordBanner(): void {

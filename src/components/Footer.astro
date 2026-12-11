@@ -27,7 +27,7 @@ const { date, sha } = buildInfo();
     sha && (
       <>
         {' '}
-        · <span class="sr-only">commit</span> {sha}
+        · <span class="sr-only">commit</span> <a href={`https://github.com/sherqo/root/commit/${sha}`}>{sha}</a>
       </>
     )
   }
