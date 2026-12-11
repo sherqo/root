@@ -8,7 +8,7 @@ const fingerprint = 'A43F 5CB8 08BA 4C68 03C5 5B86 5B17 5489 1887 1B8';
 
 <PageLayout
   title="GPG"
-  description="Sharqawy Wael's GPG public key fingerprint. Verify it, then download the key."
+  description="Sharqawy Wael's GPG public key fingerprint and key."
   structuredData={{
     '@context': 'https://schema.org',
     '@type': 'WebPage',
@@ -27,7 +27,8 @@ const fingerprint = 'A43F 5CB8 08BA 4C68 03C5 5B86 5B17 5489 1887 1B8';
       aria-label="Copy GPG fingerprint"
       title="Copy fingerprint">
       <span id="gpg-fingerprint">{fingerprint}</span>
-    </button>
+    </button>{' '}
+    <span id="gpg-copied" class="text-muted font-mono text-sm" aria-live="polite"></span>
   </p>
 
   <h2 class="mt-8 mb-2 text-xl leading-[1.2] font-bold">Key</h2>
@@ -39,18 +40,15 @@ const fingerprint = 'A43F 5CB8 08BA 4C68 03C5 5B86 5B17 5489 1887 1B8';
     (() => {
       const button = document.getElementById('gpg-copy');
       const text = document.getElementById('gpg-fingerprint');
-      if (!button || !text) return;
+      const label = document.getElementById('gpg-copied');
+      if (!button || !text || !label) return;
       let timer;
       const original = text.textContent || '';
       button.addEventListener('click', () => {
-        button.style.width = `${button.offsetWidth}px`;
         const done = ok => {
-          text.textContent = ok ? 'copied!' : 'copy failed';
+          label.textContent = ok ? 'copied' : 'copy failed';
           clearTimeout(timer);
-          timer = setTimeout(() => {
-            text.textContent = original;
-            button.style.width = '';
-          }, 1500);
+          timer = setTimeout(() => (label.textContent = ''), 1500);
         };
         if (navigator.clipboard)
           navigator.clipboard.writeText(original.replace(/ /g, '')).then(
