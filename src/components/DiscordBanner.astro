@@ -230,13 +230,16 @@ const discordUsername = import.meta.env.PUBLIC_DISCORD_USERNAME;
     }
     if (copyButton && copyButton.dataset['copyInit'] !== '1') {
       copyButton.dataset['copyInit'] = '1';
-      copyButton.addEventListener('click', () => {
+      copyButton.addEventListener('click', e => {
         if (!currentUsername || !usernameElement) return;
+        // Mouse/touch clicks leave focus behind, which would keep the handle
+        // revealed after the pointer leaves. Keyboard focus is left alone.
+        if (e.detail > 0) copyButton.blur();
         // Freeze the width first so the text swap below cannot move anything.
         copyButton.style.width = `${copyButton.offsetWidth}px`;
         void copyText(currentUsername).then(ok => {
           showingFeedback = true;
-          usernameElement.textContent = ok ? 'copied' : 'copy failed';
+          usernameElement.textContent = ok ? 'copied!' : 'copy failed';
           clearTimeout(copyTimer);
           copyTimer = setTimeout(() => {
             usernameElement.textContent = `@${currentUsername}`;
