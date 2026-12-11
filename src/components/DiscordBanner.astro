@@ -172,14 +172,21 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
   let cairoWeather = '';
   let lastWeatherAt = 0;
 
-  function cairoTime(): string {
+  function cairoStamp(): string {
     try {
-      return new Intl.DateTimeFormat('en-GB', {
+      const now = new Date();
+      const date = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Africa/Cairo',
+        day: '2-digit',
+        month: 'short',
+      }).format(now);
+      const time = new Intl.DateTimeFormat('en-GB', {
         timeZone: 'Africa/Cairo',
         hour: '2-digit',
         minute: '2-digit',
         hour12: false,
-      }).format(new Date());
+      }).format(now);
+      return `${date} ${time}`;
     } catch {
       return '';
     }
@@ -188,7 +195,7 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
   function paintCairo(): void {
     const el = document.getElementById('discord-cairo');
     if (!el || !el.isConnected) return;
-    const text = ['Cairo', cairoWeather, cairoTime()].filter(Boolean).join(' · ');
+    const text = ['Cairo', cairoWeather, cairoStamp()].filter(Boolean).join(' · ');
     el.textContent = text;
     el.title = text;
   }
