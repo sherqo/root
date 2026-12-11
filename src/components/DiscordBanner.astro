@@ -283,6 +283,16 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
     return true;
   }
 
+  function paintOffline(): void {
+    const textElement = document.getElementById('discord-text');
+    const dot = document.getElementById('discord-dot');
+    if (!textElement || !dot) return;
+    textElement.textContent = 'offline';
+    textElement.title = 'offline';
+    dot.style.backgroundColor = '#80848e';
+    dot.classList.remove('animate-pulse');
+  }
+
   async function copyText(text: string): Promise<boolean> {
     if (!navigator.clipboard) return false;
     try {
@@ -299,13 +309,13 @@ const discordDisplayName = import.meta.env.PUBLIC_DISCORD_DISPLAY_NAME;
       if (!response.ok) throw new Error(`Lanyard responded with ${response.status}`);
       const body = (await response.json()) as { data?: Presence };
       if (!body.data || !show(body.data)) throw new Error('Lanyard returned no usable presence');
-      root.style.opacity = '1';
     } catch {
-      // Lanyard is down, or this user is not on it yet: no banner.
-      clearInterval(timer);
-      root.remove();
+      // Lanyard is down, or this user is not on it yet: degrade to offline
+      // inside the reserved space and keep polling in case it recovers.
+      paintOffline();
     }
     if (!root.isConnected) return;
+    root.style.opacity = '1';
     paintCairo();
     void refreshWeather();
   }
