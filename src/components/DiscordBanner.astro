@@ -2,11 +2,13 @@
 // Live Discord presence for the home page, fetched in the browser from Lanyard.
 // Nothing is rendered until PUBLIC_DISCORD_ID is set.
 const discordId = import.meta.env.PUBLIC_DISCORD_ID;
+// Shown from the first paint so the layout never depends on the Lanyard fetch.
+const discordUsername = import.meta.env.PUBLIC_DISCORD_USERNAME;
 ---
 
 {
   discordId && (
-    <div id="discord-banner" data-discord-id={discordId} class="group mb-8 flex items-center gap-3">
+    <div id="discord-banner" data-discord-id={discordId} class="group mb-8 flex h-10 items-center gap-3">
       <span class="relative h-10 w-10 shrink-0">
         <span id="discord-avatar" class="bg-border relative block h-10 w-10 overflow-hidden rounded-full" aria-hidden="true">
           <svg class="text-muted absolute inset-0 h-full w-full" viewBox="0 0 40 40" fill="currentColor" aria-hidden="true">
@@ -21,22 +23,22 @@ const discordId = import.meta.env.PUBLIC_DISCORD_ID;
           aria-hidden="true"
         />
       </span>
-      <div class="min-w-0">
-        <div class="flex flex-wrap items-baseline gap-x-2">
+      <div class="flex h-10 min-w-0 flex-col justify-center">
+        <div class="flex h-5 items-baseline gap-x-2 whitespace-nowrap">
           <p id="discord-name" class="min-w-0 truncate leading-5 font-medium motion-safe:transition-opacity motion-safe:duration-300">
             Sherqo
           </p>
           <button
             id="discord-copy"
             type="button"
-            class="text-muted hover:text-primary focus-visible:outline-primary hidden cursor-pointer text-sm leading-5 opacity-60 transition-opacity duration-200 hover:underline hover:underline-offset-3 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100"
+            class="text-muted hover:text-primary focus-visible:outline-primary min-w-[11ch] shrink-0 cursor-pointer text-left text-sm leading-5 whitespace-nowrap opacity-60 transition-opacity duration-200 hover:underline hover:underline-offset-3 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100"
             aria-label="Copy Discord username"
             title="Copy Discord username">
-            <span id="discord-username" />
+            <span id="discord-username">{discordUsername ? `@${discordUsername}` : ''}</span>
             <span id="discord-copy-label" aria-live="polite" />
           </button>
         </div>
-        <p class="text-muted truncate text-sm leading-5">
+        <p class="text-muted h-5 truncate text-sm leading-5">
           <span id="discord-text" class="motion-safe:transition-opacity motion-safe:duration-300">
             loading
           </span>
@@ -161,7 +163,6 @@ const discordId = import.meta.env.PUBLIC_DISCORD_ID;
           usernameElement.textContent = `@${user.username}`;
           copyButton.setAttribute('aria-label', `Copy Discord username ${user.username}`);
           copyButton.title = `Copy @${user.username}`;
-          copyButton.classList.remove('hidden');
         }
       }
       const status = presence.discord_status || 'offline';
@@ -221,6 +222,9 @@ const discordId = import.meta.env.PUBLIC_DISCORD_ID;
     const copyButton = document.getElementById('discord-copy');
     const copyLabel = document.getElementById('discord-copy-label');
     const usernameElement = document.getElementById('discord-username');
+    if (!currentUsername && usernameElement?.textContent.startsWith('@')) {
+      currentUsername = usernameElement.textContent.slice(1);
+    }
     if (copyButton && copyButton.dataset['copyInit'] !== '1') {
       copyButton.dataset['copyInit'] = '1';
       copyButton.addEventListener('click', () => {

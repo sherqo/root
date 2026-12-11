@@ -5,6 +5,7 @@ interface ImportMetaEnv {
   readonly PUBLIC_POSTFIX: string;
   readonly PUBLIC_BASE_URL: string;
   readonly PUBLIC_DISCORD_ID: string;
+  readonly PUBLIC_DISCORD_USERNAME: string;
 }
 
 interface ImportMeta {
