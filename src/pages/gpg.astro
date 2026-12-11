@@ -1,0 +1,73 @@
+---
+import PageHeader from '@/components/PageHeader.astro';
+import PageLayout from '@/components/PageLayout.astro';
+
+const siteUrl = Astro.url.origin;
+const fingerprint = 'A43F 5CB8 08BA 4C68 03C5 5B86 5B17 5489 1887 1B8';
+---
+
+<PageLayout
+  title="GPG"
+  description="Sharqawy Wael's GPG public key fingerprint. Verify it, then download the key."
+  structuredData={{
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    '@id': `${siteUrl}/gpg/#webpage`,
+    url: `${siteUrl}/gpg/`,
+    name: "Sharqawy Wael's GPG key",
+  }}>
+  <PageHeader subtitle="Verify it, then use it.">GPG</PageHeader>
+
+  <p>If you want to send me something encrypted, this is my key.</p>
+
+  <h2 class="mt-8 mb-2 text-xl leading-[1.2] font-bold">Fingerprint</h2>
+  <p>
+    <button
+      id="gpg-copy"
+      type="button"
+      class="hover:text-primary focus-visible:outline-primary cursor-pointer font-mono text-base break-all underline underline-offset-3 focus-visible:outline-2 focus-visible:outline-offset-2"
+      aria-label="Copy GPG fingerprint"
+      title="Copy fingerprint">
+      <span id="gpg-fingerprint">{fingerprint}</span>
+    </button>
+  </p>
+
+  <h2 class="mt-8 mb-2 text-xl leading-[1.2] font-bold">Key</h2>
+  <p>
+    <a href="/pgp.asc">pgp.asc</a> · key ID <span class="font-mono">57B17548918871B8</span> · ed25519, created 2026-03-01.
+  </p>
+
+  <h2 class="mt-8 mb-2 text-xl leading-[1.2] font-bold">Verify</h2>
+  <pre class="border-border overflow-x-auto border p-3 font-mono text-sm">curl -s https://www.sherqo.me/pgp.asc | gpg --show-keys</pre>
+  <p class="mt-2">Compare the fingerprint above with the output, and ideally with a copy you find elsewhere.</p>
+
+  <h2 class="mt-8 mb-2 text-xl leading-[1.2] font-bold">Use</h2>
+  <pre class="border-border overflow-x-auto border p-3 font-mono text-sm">gpg --encrypt --recipient hi@sherqo.me file.txt</pre>
+
+  <script is:inline>
+    (() => {
+      const button = document.getElementById('gpg-copy');
+      const text = document.getElementById('gpg-fingerprint');
+      if (!button || !text) return;
+      let timer;
+      const original = text.textContent || '';
+      button.addEventListener('click', () => {
+        button.style.width = `${button.offsetWidth}px`;
+        const done = ok => {
+          text.textContent = ok ? 'copied!' : 'copy failed';
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            text.textContent = original;
+            button.style.width = '';
+          }, 1500);
+        };
+        if (navigator.clipboard)
+          navigator.clipboard.writeText(original.replace(/ /g, '')).then(
+            () => done(true),
+            () => done(false)
+          );
+        else done(false);
+      });
+    })();
+  </script>
+</PageLayout>
